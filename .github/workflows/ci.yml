@@ -1,0 +1,37 @@
+﻿name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Non-secret placeholders required by pydantic settings at import time.
+      GROQ_API_KEY: ci-dummy-key
+      HF_TOKEN: ci-dummy-token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run isolated unit tests
+        run: |
+          python -m pytest -q \
+            tests/test_guardrails.py \
+            tests/test_memory.py \
+            tests/test_ingestion.py \
+            tests/test_embedder.py \
+            tests/test_tools.py -k "not retrieval"
